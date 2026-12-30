@@ -1,0 +1,41 @@
+{
+  "name": "lyber-for-omp",
+  "version": "0.1.0",
+  "description": "omp extension for Lyber.ai: OpenAI-compatible transport for abliterated models, live prepaid-credit bar, /lyber-usage, /lyber-keys failover.",
+  "keywords": [
+    "omp",
+    "pi-package",
+    "pi-extension",
+    "lyber",
+    "lyber.ai",
+    "uncensored",
+    "abliterated",
+    "usage"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tinhonline262/lyber-for-omp.git"
+  },
+  "homepage": "https://github.com/tinhonline262/lyber-for-omp#readme",
+  "bugs": {
+    "url": "https://github.com/tinhonline262/lyber-for-omp/issues"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "files": [
+    "omp",
+    "README.md",
+    "LICENSE"
+  ],
+  "omp": {
+    "extensions": [
+      "omp/lyber.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
+  }
+}

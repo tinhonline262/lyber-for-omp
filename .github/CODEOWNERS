@@ -1,0 +1,7 @@
+# Dòng khớp sau cùng được áp dụng
+*                       @tinhonline262
+
+# Phần ảnh hưởng tới server, quyền và cấu hình: owner phải duyệt
+/.github/workflows/     @tinhonline262
+/install.sh             @tinhonline262
+/build-plugin.sh        @tinhonline262

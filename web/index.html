@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#050812">
+    <title>Lyber cho omp: model code không kiểm duyệt, trả bằng credit USDC</title>
+    <meta name="description" content="Plugin cho omp: dùng model code không kiểm duyệt của Lyber.ai qua credit USDC trả trước, xem số dư theo từng key, key hết credit thì tự sang key khác.">
+    <meta property="og:title" content="Lyber cho omp">
+    <meta property="og:description" content="Cài bằng một lệnh curl. Model code không kiểm duyệt, credit USDC trả trước, tự chuyển key khi hết credit.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://lyber.tkerouters.tech/">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232c4cfd'/%3E%3Cpath fill='%23fff' d='M6 7h20v4H6zM6 14h13v4H6zM6 21h7v4H6z'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;700&family=Instrument+Serif:ital@1&family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="styles.css?v=__REV__">
+    <script src="app.js?v=__REV__" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Tới nội dung chính</a>
+    <div class="progress" aria-hidden="true"></div>
+
+    <header class="header">
+      <div class="frame frame-pad header-bar">
+        <a class="logo" href="#top" aria-label="Lyber cho omp, đầu trang">
+          <svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M1 3h24v5H1zM1 10.500h16v5H1zM1 18h9v5H1z"/></svg>
+          <span>lyber<em>/omp</em></span>
+        </a>
+        <nav class="nav" aria-label="Chính">
+          <a href="#steps">Cài đặt</a>
+          <a href="#features">Tính năng</a>
+          <a href="#failover">Failover</a>
+          <a href="#commands">Lệnh</a>
+          <a href="#faq">Hỏi đáp</a>
+        </nav>
+        <div class="header-actions">
+          <a class="btn btn-ghost btn-sm" href="https://lyber.ai">Lyber.ai</a>
+          <a class="btn btn-primary btn-sm" href="#steps">Cài plugin</a>
+          <details class="menu">
+            <summary aria-label="Mở menu"><span></span><span></span><span></span></summary>
+            <nav aria-label="Menu">
+              <a href="#steps">Cài đặt</a>
+              <a href="#features">Tính năng</a>
+              <a href="#failover">Failover</a>
+              <a href="#commands">Lệnh</a>
+              <a href="#faq">Hỏi đáp</a>
+              <a href="https://lyber.ai">Lyber.ai</a>
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <canvas class="dots" data-scene="terrain" aria-hidden="true"></canvas>
+        <div class="hero-shade"></div>
+        <div class="frame">
+          <div class="frame-pad hero-grid">
+            <div class="hero-copy">
+              <a class="status" href="https://lyber.ai"><i class="dot" aria-hidden="true"></i> API tương thích OpenAI, trả bằng USDC <span aria-hidden="true">→</span></a>
+              <h1 class="display" aria-label="Code không kiểm duyệt. Trả theo token.">
+                <span aria-hidden="true" data-translate data-en="Uncensored coding.">Code không kiểm duyệt.</span>
+                <span aria-hidden="true" data-translate data-en="Pay per token." class="glow">Trả theo token.</span>
+              </h1>
+              <p class="lead">Plugin Lyber.ai cho omp: model code không kiểm duyệt, credit USDC trả trước. Mỗi key một dòng số dư ngay dưới khung nhập, key nào hết credit thì omp tự sang key khác.</p>
+              <div class="command">
+                <code><span class="prompt" aria-hidden="true">$ </span><span id="install-command">curl -fsSL https://lyber.tkerouters.tech/install.sh | bash</span></code>
+                <button type="button" class="copy" data-copy="#install-command">Chép</button>
+              </div>
+              <div class="actions">
+                <a class="btn btn-primary btn-lg" href="#steps">Bắt đầu</a>
+                <a class="btn btn-secondary btn-lg" href="#failover">Xem failover</a>
+              </div>
+            </div>
+
+            <div class="glass" id="hero-sample">
+              <div class="glass-head">
+                <p class="eyebrow">Số dư credit</p>
+                <div class="glass-tools">
+                  <span class="badge">Dữ liệu mẫu</span>
+                  <button type="button" class="icon-btn" aria-label="Tạm dừng dữ liệu mẫu"></button>
+                </div>
+              </div>
+              <div class="accounts"></div>
+              <p class="glass-note" aria-live="off"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section flood" aria-label="Công nghệ">
+        <div class="frame marquee">
+          <ul>
+            <li>omp</li><li>Lyber.ai</li><li>USDC</li><li>Kimi K3.1 Pro</li><li>DeepSeek V4.1 Flash</li><li>CyberSeek</li><li>Ergo Uncensored</li><li>Qwen4 35B</li><li>HY4.1 Flash</li><li>/v1/models</li><li>/lyber-usage</li><li>/lyber-keys</li><li>TypeScript</li><li>Bash</li><li>sha256</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section fall">
+        <div class="frame">
+          <p class="frame-pad statement" data-words data-highlight="từng key">Credit và giới hạn được tính theo từng key. Có nhiều key thì dùng cho hết, đúng lượt, không phải ngồi canh số dư.</p>
+        </div>
+      </section>
+
+      <section class="section glow-right" id="steps">
+        <div class="frame">
+          <div class="frame-pad heading">
+            <p class="eyebrow">Ba bước</p>
+            <h2 class="title" data-words data-highlight="một lệnh">Từ máy trống tới model không kiểm duyệt bằng một lệnh</h2>
+            <p class="lead">Máy cần có sẵn omp, curl, tar và shasum. Trình cài tải gói, đối chiếu sha256 rồi gọi <code>omp install</code>. Cần tài khoản <a href="https://lyber.ai">Lyber.ai</a> có credit USDC.</p>
+          </div>
+          <ol class="frame-pad stack">
+            <li class="panel">
+              <div class="panel-copy">
+                <span class="panel-number">1</span>
+                <h3>Cài plugin</h3>
+                <p>Chạy một lệnh curl. Gói được giải nén vào <code>~/.omp/plugins/src/</code> và omp liên kết thẳng tới đó. Muốn đọc trước thì <a href="install.sh">xem install.sh</a>.</p>
+              </div>
+              <div class="terminal" data-type>
+                <div class="terminal-head"><p>Trình cài</p><span class="badge">Minh họa</span></div>
+                <ol>
+                  <li class="cmd">$ curl -fsSL …/install.sh | bash</li>
+                  <li>omp-plugin downloading …/lyber-for-omp.omp.tgz</li>
+                  <li class="ok">omp-plugin sha256 verified</li>
+                  <li>omp-plugin unpacking to ~/.omp/plugins/src/lyber-for-omp</li>
+                  <li class="ok">omp-plugin done.</li>
+                </ol>
+              </div>
+            </li>
+            <li class="panel">
+              <div class="panel-copy">
+                <span class="panel-number">2</span>
+                <h3>Thêm key</h3>
+                <p>Khởi động lại omp hoặc chạy <code>/reload</code>, rồi thêm từng key <code>lyber_prepaid_…</code> lấy ở <a href="https://lyber.ai">Lyber.ai</a>. Key nằm trong kho thông tin đăng nhập của omp; có thể đặt <code>LYBER_API_KEY</code> thay thế.</p>
+              </div>
+              <div class="terminal" data-type>
+                <div class="terminal-head"><p>Trong omp</p><span class="badge">Minh họa</span></div>
+                <ol>
+                  <li class="cmd">/lyber-keys add lyber_prepaid_…</li>
+                  <li class="ok">Added Lyber key lyber_prepaid_Qm7…h2Kd.</li>
+                  <li class="cmd">/lyber-keys</li>
+                  <li>Lyber keys  2  (active: #1)</li>
+                  <li>→ 1  lyber_prepaid_a9F…x3Lp   in use</li>
+                  <li>  2  lyber_prepaid_Qm7…h2Kd   ready</li>
+                </ol>
+              </div>
+            </li>
+            <li class="panel">
+              <div class="panel-copy">
+                <span class="panel-number">3</span>
+                <h3>Chọn model và làm việc</h3>
+                <p>Danh sách model lấy trực tiếp từ Lyber. Số dư tự cập nhật khi agent dừng và mỗi 60 giây, hiện cho mọi key đã lưu kể cả khi đang dùng model của provider khác.</p>
+              </div>
+              <div class="terminal" data-type>
+                <div class="terminal-head"><p>Dưới khung nhập</p><span class="badge">Minh họa</span></div>
+                <ol>
+                  <li>→ #1/2 lyber_…x3Lp  Cr <b class="ok">▓▓▓░░░░░░░ 31%</b>   Day <b class="ok">▓▓░░░░░░░░ 18%</b>   Mo <b class="warn">▓▓▓▓▓▓▓░░░ 72%</b></li>
+                  <li>  #2/2 lyber_…h2Kd  Cr <b class="ok">░░░░░░░░░░  0%</b>   Day <b class="ok">▓░░░░░░░░░  6%</b>   Mo <b class="ok">▓▓░░░░░░░░ 15%</b></li>
+                </ol>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section glow-left" id="features">
+        <div class="frame">
+          <div class="split">
+            <div class="frame-pad heading">
+              <p class="eyebrow">Tính năng</p>
+              <h2 class="title" data-words data-highlight="đúng chuẩn">Model không kiểm duyệt, đúng chuẩn omp</h2>
+              <p class="lead">Plugin đăng ký provider <code>lyber</code> dùng OpenAI Chat Completions tới <code>https://api.lyber.ai/v1</code>. Giá tính bằng USD theo token, không có gói thuê bao.</p>
+            </div>
+            <div class="frame-pad colors" data-reveal>
+              <div class="card">
+                <h3>Màu của thanh số dư</h3>
+                <dl>
+                  <div><dt>Dưới 70%</dt><dd><b class="ok">▓▓▓▓▓░░░░░ 48%</b></dd></div>
+                  <div><dt>Từ 70%</dt><dd><b class="warn">▓▓▓▓▓▓▓▓░░ 76%</b></dd></div>
+                  <div><dt>Từ 90%</dt><dd><b class="error">▓▓▓▓▓▓▓▓▓░ 93%</b></dd></div>
+                </dl>
+              </div>
+            </div>
+          </div>
+          <ul class="features">
+            <li data-reveal><h3>Roster model trực tiếp</h3><p>Danh sách lấy từ <code>/v1/models?client=coding</code>: Kimi K3.1 Pro, DeepSeek V4.1 Flash, CyberSeek, Ergo Uncensored, Qwen4 35B, HY4.1 Flash. Khoảng 1M ngữ cảnh, vài model nhận ảnh, mỗi model có mức reasoning riêng.</p></li>
+            <li data-reveal><h3><code>omp usage</code> biết credit</h3><p>Số dư và giới hạn của từng key hiện ngay trong <code>omp usage</code>, kèm lệnh <code>/lyber-usage</code> khi cần xem chi tiết.</p></li>
+            <li data-reveal><h3>Nhiều key, tự chuyển</h3><p><code>/lyber-keys</code> giữ một pool key. Key hết credit thì request sau đi bằng key kế tiếp còn dư.</p></li>
+            <li data-reveal><h3>Widget số dư trong editor</h3><p>Mỗi key một dòng, key đang dùng có dấu <code>→</code>. Đặt <code>LYBER_API_KEY</code> hoặc <code>LYBER_BASE_URL</code> nếu muốn cấu hình bằng biến môi trường.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section rise" id="failover">
+        <div class="frame">
+          <div class="frame-pad heading">
+            <p class="eyebrow">Failover</p>
+            <h2 class="title" data-words data-highlight="một key">Thử làm cạn credit một key giữa chừng</h2>
+            <p class="lead">Key đó được tạm gác tới khi bạn nạp thêm USDC, request sau đi bằng key kế tiếp còn credit. Không có proxy nào đứng giữa.</p>
+          </div>
+          <div class="frame-pad console-wrap" data-reveal>
+            <div class="console" id="console">
+              <div class="console-head">
+                <p>Phiên omp <span class="badge">Giả lập</span></p>
+                <div>
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="toggle">Tạm dừng</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="reset">Làm lại</button>
+                </div>
+              </div>
+              <div class="keys"></div>
+              <div class="console-log">
+                <p class="eyebrow">Nhật ký</p>
+                <ol aria-live="polite"></ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section fall" id="commands">
+        <div class="frame">
+          <div class="frame-pad heading">
+            <p class="eyebrow">Lệnh</p>
+            <h2 class="title" data-words data-highlight="hai lệnh">Mọi việc nằm trong hai lệnh</h2>
+            <p class="lead">Chọn một lệnh để xem omp trả về gì. Số liệu và key dưới đây là mẫu.</p>
+          </div>
+          <div class="viewer">
+            <div class="viewer-list" role="tablist" aria-label="Lệnh" aria-orientation="vertical">
+              <button type="button" role="tab" id="tab-usage" aria-controls="out-usage" aria-selected="true"><code>/lyber-usage</code><span>Số dư, giới hạn và key đang dùng.</span></button>
+              <button type="button" role="tab" id="tab-keys" aria-controls="out-keys" aria-selected="false" tabindex="-1"><code>/lyber-keys</code><span>Liệt kê key trong pool failover.</span></button>
+              <button type="button" role="tab" id="tab-add" aria-controls="out-add" aria-selected="false" tabindex="-1"><code>/lyber-keys add lyber_prepaid_…</code><span>Thêm một key vào pool.</span></button>
+              <button type="button" role="tab" id="tab-remove" aria-controls="out-remove" aria-selected="false" tabindex="-1"><code>/lyber-keys remove &lt;n&gt;</code><span>Gỡ key theo số thứ tự.</span></button>
+            </div>
+            <div class="viewer-output">
+              <pre role="tabpanel" id="out-usage" aria-labelledby="tab-usage" tabindex="0">Lyber
+Credits           $12.40 / $20.00 remaining
+Daily limit       $3.10 / $10
+Monthly limit     $7.60 / $50
+Models            7 (coding)
+Key               #1/2  lyber_prepaid_a9F…x3Lp</pre>
+              <pre role="tabpanel" id="out-keys" aria-labelledby="tab-keys" tabindex="0" hidden>Lyber keys  2  (active: #1)
+→ 1  lyber_prepaid_a9F…x3Lp   in use
+  2  lyber_prepaid_Qm7…h2Kd   ready
+Add: /lyber-keys add lyber_prepaid_...   Remove: /lyber-keys remove &lt;n&gt;</pre>
+              <pre role="tabpanel" id="out-add" aria-labelledby="tab-add" tabindex="0" hidden>Added Lyber key lyber_prepaid_Qm7…h2Kd.</pre>
+              <pre role="tabpanel" id="out-remove" aria-labelledby="tab-remove" tabindex="0" hidden>Removed Lyber key lyber_prepaid_Qm7…h2Kd.</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="frame">
+          <dl class="figures">
+            <div data-reveal><dt>lệnh curl để cài trên một máy đã có omp</dt><dd data-count="1">1</dd></div>
+            <div data-reveal><dt>chỉ số được theo dõi: credit, giới hạn ngày, giới hạn tháng</dt><dd data-count="3">3</dd></div>
+            <div data-reveal><dt>giây giữa hai lần làm mới số dư</dt><dd data-count="60">60</dd></div>
+            <div data-reveal><dt>provider mới phải cấu hình thêm trong omp</dt><dd data-count="0">0</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="section glow-right" id="faq">
+        <div class="frame faq">
+          <div class="frame-pad heading">
+            <p class="eyebrow">Hỏi đáp</p>
+            <h2 class="title">Câu hỏi thường gặp</h2>
+          </div>
+          <div class="frame-pad accordion" data-reveal>
+            <details>
+              <summary>Đây có phải plugin chính thức không?</summary>
+              <p>Đây là plugin cho omp để dùng dịch vụ <a href="https://lyber.ai">Lyber.ai</a>. Tài liệu API nằm ở <a href="https://www.lyber.ai/docs">lyber.ai/docs</a>.</p>
+            </details>
+            <details>
+              <summary>Cần gì để bắt đầu?</summary>
+              <p>Một tài khoản Lyber.ai có credit USDC trả trước và một key dạng <code>lyber_prepaid_…</code>. Giá tính bằng USD theo từng token; plugin miễn phí.</p>
+            </details>
+            <details>
+              <summary>Key của tôi đi đâu?</summary>
+              <p>Lưu trong kho thông tin đăng nhập của omp trên máy bạn, và chỉ gửi tới API của Lyber. Đặt <code>LYBER_BASE_URL</code> thì request đi tới địa chỉ đó. Trang này không nhận key.</p>
+            </details>
+            <details>
+              <summary>Cài bằng <code>curl | bash</code> có an toàn không?</summary>
+              <p>Hãy <a href="install.sh">đọc install.sh</a> trước khi chạy. Trình cài đối chiếu sha256 của gói, nhưng mã băm nằm cùng máy chủ nên chỉ bắt được tệp hỏng, không chống được máy chủ bị chiếm. Extension của omp chạy với quyền của bạn.</p>
+            </details>
+            <details>
+              <summary>Cập nhật và gỡ thế nào?</summary>
+              <p>Cập nhật: chạy lại lệnh cài. Gỡ: <code>omp plugin uninstall lyber-for-omp</code>. Key đã thêm vẫn nằm trong omp.</p>
+            </details>
+            <details>
+              <summary>Mã giao diện này từ đâu ra?</summary>
+              <p>Xem <a href="third-party-notices.txt">third-party-notices.txt</a> cho các nguồn và giấy phép của phần giao diện, hiệu ứng.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing">
+        <canvas class="dots" data-scene="globe" aria-hidden="true"></canvas>
+        <div class="frame">
+          <div class="frame-pad closing-copy">
+            <p class="eyebrow">Cài đặt</p>
+            <h2 class="display" data-words data-highlight="một dòng số dư">Mỗi key, một dòng số dư</h2>
+            <p class="lead">Dán lệnh này vào máy đang chạy omp, rồi <code>/reload</code>.</p>
+            <div class="command">
+              <code><span class="prompt" aria-hidden="true">$ </span>curl -fsSL https://lyber.tkerouters.tech/install.sh | bash</code>
+              <button type="button" class="copy" data-copy="#install-command">Chép</button>
+            </div>
+            <div class="actions">
+              <a class="btn btn-secondary btn-lg" href="https://www.lyber.ai/docs">Tài liệu ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="frame">
+        <div class="frame-pad footer-grid">
+          <div>
+            <p class="logo"><span>lyber<em>/omp</em></span></p>
+            <p class="footer-about">Plugin Lyber.ai cho omp: model code không kiểm duyệt, credit USDC trả trước.</p>
+          </div>
+          <nav aria-label="Lyber">
+            <p class="eyebrow">Lyber</p>
+            <a href="https://lyber.ai">Lyber.ai</a>
+            <a href="https://www.lyber.ai/docs">Tài liệu</a>
+          </nav>
+          <nav aria-label="Tệp phát hành">
+            <p class="eyebrow">Tệp phát hành</p>
+            <a href="install.sh">install.sh</a>
+            <a href="lyber-for-omp.omp.tgz">Gói plugin</a>
+            <a href="sha256.txt">sha256.txt</a>
+            <a href="manifest.json">manifest.json</a>
+          </nav>
+          <nav aria-label="Pháp lý">
+            <p class="eyebrow">Giấy phép</p>
+            <a href="third-party-notices.txt">Mã bên thứ ba</a>
+          </nav>
+        </div>
+        <p class="frame-pad copyright">© 2026 Lyber for omp. Dự án cộng đồng cho omp.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+Mã của bên thứ ba trong landing page (web/) của lyber-for-omp
+
+Giao diện và hiệu ứng được chuyển từ web/ của tinhonline262/c19-dubbing
+(MIT, © 2026 Huynh Trong Tinh), trong đó có các phần sau.
+
+ln-dev7/landing-pages
+---------------------
+Kiểu nút trong styles.css theo mẫu nightshift:
+https://github.com/ln-dev7/landing-pages/tree/master/landing-pages/nightshift
+
+MIT License
+
+Copyright (c) 2026 LN (https://lndev.me)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+itsjwill/motion-primitives-website
+----------------------------------
+Hiệu ứng đổi chữ, hiện từng từ, quầng sáng theo chuột và dải chữ chạy phỏng theo
+https://github.com/itsjwill/motion-primitives-website
+Repo đó ghi giấy phép MIT trong README và package.json nhưng không kèm tệp LICENSE.
+
+Phông chữ
+---------
+Inter, Inter Tight, Geist Mono và Instrument Serif (SIL Open Font License 1.1)
+được tải từ Google Fonts, repo này không phân phối lại.
