@@ -87,5 +87,30 @@ log "omp version: ${omp_version:-unknown}"
 log "registered: $dst"
 omp install "$dst"
 
+# --- migrate model references to the renamed provider id --------------------
+# Provider "lyber" was renamed to "lyberai" (NanoGPT's catalog ships models
+# whose ids literally start with "lyber/", which shadowed every lyber/* model
+# reference during omp's early model resolution). Rewrite lyber/ -> lyberai/
+# in omp's config so modelRoles/presets keep working. Credentials migrate
+# themselves on the next omp session (the plugin copies the legacy pool).
+patch_config() {
+	local cfg="${OMP_DATA_DIR:-$HOME/.omp}/agent/config.yml"
+	[ -f "$cfg" ] || return 0
+	command -v python3 >/dev/null 2>&1 || { warn "python3 not found; skipping config migration"; return 0; }
+	python3 - "$cfg" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+# "lyber/" only appears in model references (lyber/<model>[:thinking]); the
+# provider id itself is now "lyberai", which does not contain "lyber/".
+new = text.replace("lyber/", "lyberai/")
+if new != text:
+    open(path, "w").write(new)
+    print("config: migrated lyber/ -> lyberai/ model references")
+PY
+}
+patch_config
+
 log "done."
 log "Restart omp or run /reload, then verify with /lyber-usage and /lyber-keys."
+log "Provider id is now lyberai: use lyberai/<model> (old lyber/<model> refs were migrated in config)."

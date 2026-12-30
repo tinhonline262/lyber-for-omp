@@ -69,7 +69,7 @@ test("toUsageReport emits balance plus monthly window", () => {
 		account: { monthly_limit_micro: 50_000_000, committed_micro: 360_000, remaining_micro: 49_640_000 },
 	});
 	const report = toUsageReport(c, limits, NOW);
-	assert.equal(report.provider, "lyber");
+	assert.equal(report.provider, "lyberai");
 	const balance = report.limits.find((l) => l.id === "lyber:balance");
 	assert.equal(balance.amount.remaining, 9.64);
 	const month = report.limits.find((l) => l.id === "lyber:usd:month");

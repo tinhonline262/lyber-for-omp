@@ -26,7 +26,15 @@
  */
 
 const BASE_URL = (process.env.LYBER_BASE_URL ?? "https://api.lyber.ai/v1").replace(/\/+$/, "");
-const PROVIDER = "lyber";
+// Provider id "lyberai", not "lyber": NanoGPT's built-in catalog lists models
+// whose ids literally start with "lyber/" (it resells this upstream). omp
+// resolves `--model lyber/<id>` against that catalog before extension providers
+// register, so every lyber/* reference was claimed by NanoGPT and failed with
+// "No API key found for nanogpt". "lyberai" matches nothing in NanoGPT's
+// catalog, so omp defers the string until this provider registers.
+const PROVIDER = "lyberai";
+// Pre-rename installs stored credentials under "lyber"; migrate on session start.
+const LEGACY_PROVIDER = "lyber";
 const REQUEST_TIMEOUT_MS = 10_000;
 const WIDGET_ID = "lyber-credits";
 const REFRESH_MS = 60_000;
@@ -816,8 +824,33 @@ export default function (pi) {
 		await enforceQuota(ctx);
 	});
 
+	// Copy credentials stored under the pre-rename provider id so upgrades keep
+	// their keys without a re-login. Runs once per session; no-op when the new
+	// provider already has keys or the legacy pool is empty.
+	async function migrateLegacyCredentials(ctx) {
+		const storage = authStore(ctx);
+		if (!storage || storedKeys(ctx).length > 0) return;
+		const legacyRows = isPiStorage(storage)
+			? storage.listStoredCredentials(LEGACY_PROVIDER)
+			: storage.credentials.list(LEGACY_PROVIDER);
+		const credentials = legacyRows.map((row) => row?.credential).filter(Boolean);
+		if (credentials.length === 0) return;
+		try {
+			if (isPiStorage(storage)) {
+				await storage.set(PROVIDER, credentials);
+				await storage.reload?.();
+			} else {
+				for (const credential of credentials) await storage.credentials.upsert(PROVIDER, credential);
+			}
+			debug(`migrated ${credentials.length} credential(s) from provider "${LEGACY_PROVIDER}"`);
+		} catch (error) {
+			debug(`credential migration failed: ${String(error)}`);
+		}
+	}
+
 	pi.on("session_start", async (_event, ctx) => {
 		clearInterval(timer);
+		await migrateLegacyCredentials(ctx);
 		await enforceQuota(ctx, { force: true });
 		const tick = () => void refresh();
 		timer = typeof ctx?.setInterval === "function" ? ctx.setInterval(tick, REFRESH_MS) : setInterval(tick, REFRESH_MS);
