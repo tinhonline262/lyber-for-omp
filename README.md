@@ -32,17 +32,18 @@ Plugin cài được bằng một dòng `curl` cho **omp** (Oh My Pi / Paseo): d
 
 ## Về dự án
 
-Plugin đăng ký provider `lyber` trên transport `openai-completions` có sẵn của omp, gọi
+Plugin đăng ký provider `lyberai` trên transport `openai-completions` có sẵn của omp, gọi
 `https://api.lyber.ai/v1/chat/completions` với `Authorization: Bearer lyber_prepaid_...`. Danh sách model được làm
 mới từ Lyber catalog; số dư và giới hạn tháng đọc từ credits API, nhiều key được quản lý trong credential store của omp.
 
 - Cài một lệnh: `curl -fsSL https://lyber.tkerouters.tech/install.sh | bash`.
-- Provider `lyber` với các model abliterated; `usage.fetchUsage` cấp dữ liệu cho `omp usage`.
+- Provider `lyberai` với các model abliterated; `usage.fetchUsage` cấp dữ liệu cho `omp usage`.
 - `fetchDynamicModels` làm mới danh sách model từ `GET /v1/models?client=coding`.
 - Thanh số dư hiện **mỗi key một dòng** phía trên editor, làm mới mỗi 60 giây.
 - `/lyber-usage` in số dư, giới hạn tháng và thanh theo từng key; `/lyber-keys add|remove|list` quản lý pool key.
 - Key hết credits tự động bị park 15 phút, omp chuyển sang key còn credits.
 - Biến môi trường: `LYBER_API_KEY`, `LYBER_BASE_URL`.
+- Provider id là `lyberai` (đổi từ `lyber`): catalog của NanoGPT có model id bắt đầu bằng `lyber/` nên omp resolve nhầm sang NanoGPT. Key cũ tự migrate; config `lyber/...` tự đổi thành `lyberai/...` khi chạy lại install.sh.
 
 ### Công nghệ
 
@@ -72,7 +73,7 @@ Khởi động lại omp hoặc `/reload`, rồi thêm khóa và chọn model:
 ```bash
 /lyber-keys add lyber_prepaid_...
 /lyber-usage
-omp --model lyber/kimi-k31-pro-abliterated
+omp --model lyberai/kimi-k31-pro-abliterated
 ```
 
 Hoặc dùng biến môi trường thay cho `/lyber-keys`:
