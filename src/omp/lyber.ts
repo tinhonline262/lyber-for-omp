@@ -835,6 +835,9 @@ export default function (pi) {
 			: storage.credentials.list(LEGACY_PROVIDER);
 		const credentials = legacyRows.map((row) => row?.credential).filter(Boolean);
 		if (credentials.length === 0) return;
+		// Copy first; only after every upsert succeeds, delete the legacy rows.
+		// Copy-without-delete would resurrect keys the user later removes with
+		// /lyber-keys remove once the new pool runs empty.
 		try {
 			if (isPiStorage(storage)) {
 				await storage.set(PROVIDER, credentials);
@@ -842,9 +845,20 @@ export default function (pi) {
 			} else {
 				for (const credential of credentials) await storage.credentials.upsert(PROVIDER, credential);
 			}
-			debug(`migrated ${credentials.length} credential(s) from provider "${LEGACY_PROVIDER}"`);
 		} catch (error) {
 			debug(`credential migration failed: ${String(error)}`);
+			return;
+		}
+		try {
+			if (isPiStorage(storage)) {
+				for (const row of legacyRows) await storage.removeCredential?.(LEGACY_PROVIDER, row.id);
+			} else {
+				for (const row of legacyRows) await storage.credentials.removeById?.(LEGACY_PROVIDER, row.id);
+			}
+			await storage.reload?.();
+			debug(`migrated ${credentials.length} credential(s) from provider "${LEGACY_PROVIDER}"`);
+		} catch (error) {
+			debug(`legacy credential cleanup failed: ${String(error)}`);
 		}
 	}
 
