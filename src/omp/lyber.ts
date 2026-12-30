@@ -319,28 +319,38 @@ function catalogToModel(entry) {
 
 /**
  * omp calls fetchDynamicModels(apiKey) with the resolved key string (or
- * undefined). Returns catalog rows shaped like static `models` entries, or
- * null/[] to keep the static list. Hard-bounded by omp at 15s; we cap at 10s.
+ * undefined) and iterates the result unconditionally — returning null would
+ * TypeError inside the registry wrapper. A thrown error takes omp's failed-
+ * fetch path (5-minute retry, static `models` kept); returning [] could be
+ * cached as a successful empty roster for two hours. Hard-bounded by omp at
+ * 15s; we cap at 10s.
  */
 async function fetchCatalogModels(apiKey) {
-	if (!apiKey || apiKey === "LYBER_API_KEY" || apiKey.startsWith("$")) return null;
+	if (!apiKey || apiKey === "LYBER_API_KEY" || apiKey.startsWith("$")) {
+		throw new Error("lyber: no credential for model discovery");
+	}
 	const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-	try {
-		for (const path of ["/models?client=coding", "/models"]) {
+	let lastError;
+	for (const path of ["/models?client=coding", "/models"]) {
+		try {
 			const response = await fetch(`${BASE_URL}${path}`, {
 				headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
 				signal,
 			});
-			if (!response.ok) continue;
+			if (!response.ok) {
+				lastError = new Error(`lyber catalog ${path}: HTTP ${response.status}`);
+				continue;
+			}
 			const data = await response.json();
 			const rows = Array.isArray(data?.data) ? data.data : [];
 			const models = rows.map(catalogToModel).filter(Boolean);
 			if (models.length > 0) return models;
+			lastError = new Error(`lyber catalog ${path}: no ready models`);
+		} catch (error) {
+			lastError = error;
 		}
-		return null;
-	} catch {
-		return null;
 	}
+	throw lastError instanceof Error ? lastError : new Error("lyber catalog unavailable");
 }
 
 // ---------------------------------------------------------------------------
