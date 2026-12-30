@@ -1,0 +1,8 @@
+{
+  "name": "lyber-for-omp",
+  "version": "0.1.0",
+  "target": "omp",
+  "extension": "omp/lyber.ts",
+  "archive": "lyber-for-omp.omp.tgz",
+  "sha256": "83fc6deed735cf6f03a64a6736139eb47d97f540850474e4893c1f1e49f5fc4d"
+}

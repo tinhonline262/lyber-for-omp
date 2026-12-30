@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: {node-version: "22"}
+      # Bash đơn giản nhưng phải đúng cú pháp để build-plugin.sh và install.sh
+      # chạy được trên mọi máy.
+      - name: Shell syntax check
+        run: |
+          for f in build-plugin.sh install.sh; do bash -n "$f"; echo "OK $f"; done
+      - name: Landing page syntax check
+        run: node --check web/app.js
+      # Unit tests for the pure helpers in omp/lyber.ts (no network, no omp).
+      - name: Unit tests
+        run: node --experimental-strip-types --test src/test/*.test.mjs
+      # Dựng tarball + manifest; validate manifest omp đọc được.
+      - name: Build plugin tarball + manifest
+        run: bash build-plugin.sh
+      - name: Assert artifacts exist + consistent
+        run: |
+          test -f out/lyber-for-omp.omp.tgz
+          exp="$(cat out/sha256.txt)"
+          act="$(sha256sum out/lyber-for-omp.omp.tgz | awk '{print $1}')"
+          test -n "$exp" && test "$exp" = "$act" && echo "sha256 OK"
+          node -e 'const m=require("./out/manifest.json"); if(m.name!=="lyber-for-omp"||!m.archive||!m.sha256) process.exit(1); console.log("manifest OK:", m.name, m.version)'

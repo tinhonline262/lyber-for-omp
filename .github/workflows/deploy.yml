@@ -1,0 +1,62 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Mọi secret deploy nằm trong environment này; chỉ nhánh main dùng được.
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+
+      - name: Set up Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+          hostname: omp-ci
+
+      - name: Build plugin tarball + manifest
+        run: bash build-plugin.sh
+
+      # Khóa deploy trên server bị ép chạy `rrsync -wo`: chỉ ghi được vào thư mục
+      # web, không mở được shell.
+      - name: Deploy artifacts + landing page
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy)
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Cloudflare giữ CSS/JS theo URL đầy đủ, nên đổi ?v= mỗi commit.
+          sed -i "s/__REV__/${GITHUB_SHA::8}/g" web/index.html
+          rsync -pt --chmod=F644 --delay-updates \
+            -e "ssh -p $VPS_PORT -i $HOME/.ssh/id_deploy -o StrictHostKeyChecking=yes" \
+            out/lyber-for-omp.omp.tgz out/sha256.txt out/manifest.json install.sh \
+            web/styles.css web/app.js web/third-party-notices.txt web/index.html \
+            "$VPS_USER@$VPS_HOST:./"
+
+      - name: Verify live
+        env:
+          DOMAIN: ${{ secrets.DOMAIN }}
+        run: |
+          curl -fsS "https://$DOMAIN/" | grep -qF "app.js?v=${GITHUB_SHA::8}"
+          curl -fsS -o /dev/null -w "install.sh: %{http_code}\n" "https://$DOMAIN/install.sh"
+          curl -fsS "https://$DOMAIN/sha256.txt" | diff - out/sha256.txt
+          curl -fsS -o /dev/null -w "tgz:        %{http_code}\n" "https://$DOMAIN/lyber-for-omp.omp.tgz"
