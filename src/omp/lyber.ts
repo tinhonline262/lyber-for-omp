@@ -824,8 +824,12 @@ export default function (pi) {
 
 	// A credit rejection that still reached the gateway: park that key so the
 	// next request (and any retry that re-resolves credentials) uses a sibling.
+	// The event carries no provider — gate on the session model like
+	// before_provider_request, or another provider's quota error (e.g. a
+	// commandcode 429) would park a healthy Lyber key.
 	pi.on("auto_retry_start", async (event, ctx) => {
 		widgetCtx = ctx ?? widgetCtx;
+		if (ctx?.model?.provider !== PROVIDER) return;
 		const message = String(event?.errorMessage ?? "");
 		if (!QUOTA_ERROR_RE.test(message)) return;
 		const key = await activeKey(ctx);
