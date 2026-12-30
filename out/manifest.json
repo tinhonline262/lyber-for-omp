@@ -4,5 +4,5 @@
   "target": "omp",
   "extension": "omp/lyber.ts",
   "archive": "lyber-for-omp.omp.tgz",
-  "sha256": "a4cd4340a9ee9d0cd7f86e4e74578507d5ed0d6492c51e03cbdf5af7ced166b0"
+  "sha256": "3c987ac35691aad2e07e4167edd56cffe9774df0f9719047ba8c20f656163cda"
 }
