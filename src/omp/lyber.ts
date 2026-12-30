@@ -577,6 +577,10 @@ export default function (pi) {
 	let visible = false;
 	let generation = 0;
 	let lastCheck = { key: undefined, at: 0 };
+	// Provider of the last request, recorded in before_provider_request. The
+	// auto_retry_start event fires after credential/model switches, so
+	// ctx.model there can already point at the fallback, not the failure.
+	let lastRequestProvider;
 
 	const paint = (kind, text) => (widgetCtx?.ui?.theme?.fg ? widgetCtx.ui.theme.fg(kind, text) : text);
 	const debug = (message) => pi.logger?.debug?.(`lyber keys: ${message}`);
@@ -691,7 +695,9 @@ export default function (pi) {
 					params.credential?.accessToken ??
 					params.credential?.access ??
 					params.credential?.key;
-				if (!apiKey) return null;
+				// The unresolved apiKey fallback can surface as the literal env
+				// var name — never send it to the credits endpoint.
+				if (!apiKey || apiKey === "LYBER_API_KEY" || apiKey.startsWith("$")) return null;
 				const { report, error } = await loadUsage(apiKey, params.signal);
 				if (!report) ctx?.logger?.warn?.(`lyber usage: ${error}`);
 				return report ?? null;
@@ -805,7 +811,8 @@ export default function (pi) {
 
 	pi.on("before_provider_request", async (_event, ctx) => {
 		widgetCtx = ctx ?? widgetCtx;
-		if (ctx?.model?.provider !== PROVIDER) return;
+		lastRequestProvider = ctx?.model?.provider;
+		if (lastRequestProvider !== PROVIDER) return;
 		await enforceQuota(ctx);
 	});
 
@@ -824,21 +831,22 @@ export default function (pi) {
 
 	// A credit rejection that still reached the gateway: park that key so the
 	// next request (and any retry that re-resolves credentials) uses a sibling.
-	// The event carries no provider — gate on the session model like
-	// before_provider_request, or another provider's quota error (e.g. a
-	// commandcode 429) would park a healthy Lyber key.
+	// lastRequestProvider is the provider of the request that failed —
+	// ctx.model at retry time can already be the post-switch fallback. And
+	// park ONLY on proven exhaustion: after omp rotates credentials,
+	// activeKey() is the healthy sibling, and parking it for a fixed minute
+	// would bench a good key for nothing.
 	pi.on("auto_retry_start", async (event, ctx) => {
 		widgetCtx = ctx ?? widgetCtx;
-		if (ctx?.model?.provider !== PROVIDER) return;
+		if (lastRequestProvider !== PROVIDER) return;
 		const message = String(event?.errorMessage ?? "");
 		if (!QUOTA_ERROR_RE.test(message)) return;
 		const key = await activeKey(ctx);
 		if (!key) return;
 		const usage = await loadUsage(key);
 		const exhaustion = usage.credits ? exhaustionFrom(usage.credits) : undefined;
-		const resetAt = exhaustion?.resetAt ?? Date.now() + 60_000;
-		const reason = exhaustion?.reason ?? "rate limited";
-		await parkKey(ctx, key, resetAt, reason, debug);
+		if (!exhaustion) return;
+		await parkKey(ctx, key, exhaustion.resetAt, exhaustion.reason, debug);
 	});
 
 	pi.on("session_shutdown", () => {
